@@ -8,4 +8,6 @@ This wiki has more specific (and advanced) topics that are not required to getti
 
 [Using DatabaseCleaner with RSpec in a sharded test suite](https://github.com/hsgubert/rails-sharding/wiki/Using-DatabaseCleaner-with-RSpec-in-a-sharded-test-suite)
 
+[Deploy with Capistrano](https://github.com/hsgubert/rails-sharding/wiki/Deploy-with-Capistrano)
+
 
