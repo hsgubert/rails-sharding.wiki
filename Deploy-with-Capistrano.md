@@ -4,10 +4,9 @@ If you want to deploy a sharded application you can add the following task to yo
 ```ruby
 namespace :deploy do
   namespace :shards do
-    desc 'Garante que todos os shards estão criados e migrados'
+    desc 'Ensures all shards are created and migrated'
     task :ensure_created_and_migrated => [:set_rails_env] do
       on primary fetch(:migration_role) do
-        info "release_path: #{release_path}"
         within release_path do
           with rails_env: fetch(:rails_env) do
             info '[deploy:shards:ensure_created_and_migrated] Run `rake shards:create`'
