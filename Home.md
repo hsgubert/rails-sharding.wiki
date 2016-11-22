@@ -6,4 +6,6 @@ This wiki has more specific (and advanced) topics that are not required to getti
 
 ### Advanced Topics
 
+[Using DatabaseCleaner with RSpec in a sharded test suite](https://github.com/hsgubert/rails-sharding/wiki/Using-DatabaseCleaner-with-RSpec-in-a-sharded-test-suite)
+
 
