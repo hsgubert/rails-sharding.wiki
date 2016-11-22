@@ -1,15 +1,15 @@
 
 Add this to your `config/initializers/rails-sharding.rb`, so you have a generic shardable model (**database_cleaner **gem requires a model through which it can access the databases)
 
-`
+```ruby
 class ShardableActiveRecordBase < ActiveRecord::Base
   include Rails::Sharding::ShardableModel
 end
-`
+```
 
 
 Now add the following to your RSpec configuration:
-`
+```ruby
 RSpec.configure do |config|
   
   config.before(:suite) do
@@ -45,6 +45,6 @@ RSpec.configure do |config|
   end
 
 end
-`
+```
 
 This will basically iterate through all the shards of all shard groups, activating the database cleaner. If you don't want to always clear all shards of all shard groups you can customize the code above.
