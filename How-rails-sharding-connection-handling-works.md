@@ -39,5 +39,40 @@ ModelB::Base.connection_pool  #=> connection pool of the DB where ModelB is
 ```
 The case above is one of those cases where a single ConnectionHandler will have multiple ConnectionPool.
 
+### [ConnectionPool](https://github.com/rails/rails/blob/v5.0.3/activerecord/lib/active_record/connection_adapters/abstract/connection_pool.rb)
+
+The ConnectionPool is responsible for managing and allocating DB connections to threads. When you define your connection in the `config/database.yml` you specify the pool size of for each database using the [pool option](https://github.com/rails/rails/blob/v5.0.3/activerecord/lib/active_record/connection_adapters/abstract/connection_pool.rb#L64) (if not, the default is 5). This is the maximum number of database connections a ConnectionPool supports.
+
+The ConnectionPool is lazy. It starts with 0 available connections, and as connections are checked-out, they are created and removed from the available pool. When the pool runs out of connections it will put any thread that is requesting another connection to wait for a given timeout. If it timeouts, it will then raise a ConnectionTimeoutError exception [here](https://github.com/rails/rails/blob/v5.0.3/activerecord/lib/active_record/connection_adapters/abstract/connection_pool.rb#L202). You can control the timeout time with the [checkout_timeout option](https://github.com/rails/rails/blob/v5.0.3/activerecord/lib/active_record/connection_adapters/abstract/connection_pool.rb#L65) in your database specification in `config/database.yml`
+
+If you're into this kind of stuff you can play with the ConnectionPool directly using the the `checkout` and `checkin` methods:
+```ruby
+connection_pool = ActiveRecord::Base.connection_pool
+connection_1 = connection_pool.checkout
+connection_2 = connection_pool.checkout
+connection_pool.checkin connection_1
+connection_pool.checkin connection_2
+``` 
+But be warned! If you forget to check-in the connection it will stay reserved and unavailable for checkout, and you run the risk of running out of connections in your pool.
+
+This is one of the reasons you should probably not use the `checkout` and `checkin` methods directly, but rather the higher-level methods `connection` and `release_connection` (these are the methods used by Rails to retrieve a connection). The main difference is that `connection` and `release_connection` will associate a checked-out connection to the current thread, and will avoid reserving more than one connection per thread. This means that if you forget to `release_connection` after you have finished using the connection, at least, the next time you request for a connection you will get the same one as before, instead of checking-out a new one:
+```ruby
+connection_pool = ActiveRecord::Base.connection_pool
+connection_1 = connection_pool.connection
+connection_2 = connection_pool.connection
+connection_1 == connection_2 #=> true
+``` 
+
+In fact, that is how ActiveRecord::Base uses the ConnectionPool. When you load some record like `User.first` ActiveRecord will request a connection to the ConnectionPool, and it will not call `release_connection` later. This is actually a sensible thing to do when you have a single database, but might be a problem if you're accessing thousands of different databases randomly.
+
+In terms of using the ConnectionPool directly, it is more memory-efficient to use the `with_connection` method instead of the pair `connection`, `release_connection`. This ensures the connection is checked-in to the poll after the block runs, even if the block raised some exception:
+```ruby
+connection_pool = ActiveRecord::Base.connection_pool
+connection_pool.with_connection do |connection|
+  # do your work here
+end
+# connection has been checked-in again when we get here
+``` 
+
 
 
