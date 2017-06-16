@@ -78,6 +78,36 @@ Just remember that a checked-in connection is not a _closed_ connection, it just
 
 Another interesting feature of the ConnectionPool is the [Reaper](https://github.com/rails/rails/blob/v5.0.3/activerecord/lib/active_record/connection_adapters/abstract/connection_pool.rb#L290). It runs periodically (with frequency configurable through the [reaping_frequency config](https://github.com/rails/rails/blob/v5.0.3/activerecord/lib/active_record/connection_adapters/abstract/connection_pool.rb#L67)) and it identifies connections checked-out by threads that are no longer alive, and checks them in again. The Reaper does not run by default, only if you specify the reaping_frequency option.
 
-As of now, the ConnectionPool doesn't have any methods to actually disconnect and clear stale connections sitting in the pool for too long. This is relevant as if you are accessing a large number of databases, this means at least one connection will be kept open for each database ever queried. This results in a larger memory footprint of your Rails process and of your database process.
+As of now, the ConnectionPool doesn't have any methods to actually disconnect and clear stale connections sitting in the pool for too long. This might be relevant if you are accessing a large number of databases, as every connection ever opened for any database ever queried will be kept open forever. This results in a larger memory footprint of your Rails process and might result in your DB running out of open connection slots (usually in the order of hundreds to thousands for a database). Of course, you will only have this kind of problem if you're accessing a very large number of databases or if you have very large connection pools.
 
+### [Connection](https://github.com/rails/rails/blob/v5.0.3/activerecord/lib/active_record/connection_adapters/abstract_adapter.rb)
 
+The connection class is defined for each of the DB adapters (MySQL, Postgres, etc) and it holds a `raw_connection`, which is a DB client defined by some external gem (`mysql2` for MySQL, `pg` for Postgres). You can run queries using the `Connection#execute` and you can do some simple connection management with `Connection#disconnect!`, `Connection#active?` and `Connection#reconnect`.
+
+If you want to actually close/disconnect a connection, it is important to check it in first to the ConnectionPool, then remove it from the ConnectionPool, and finally you can call `disconnect!` on it. If you do remove it from the pool first, it will eventually be served to some thread, and it will crash your thread when used.
+
+# How `rails-sharding` connection handling works (finally!)
+
+Now that you understand what ActiveRecord offers us, you're ready to understand how the `rails-sharding` gem manages connections to different shards.
+
+Based on a configuration file (`config/shards.yml`) the gem defines a new (and static) ConnectionHandler just to deal with shard connections. In other words, a completely separate handler from the one Rails uses.
+```ruby
+ActiveRecord::Base.connection_handler  # => ConnectionHandler for Rails
+Rails::Sharding::ConnectionHandler  # => static ConnectionHandler for shards
+```
+
+At Rails initialization, the gem creates a ConnectionPool for each shard (in all shard groups) by calling `Rails::Sharding::ConnectionHandler#establish_connection` for each shard, the same way ActiveRecord does for the primary database.
+
+You can then retrieve connections or connection pools for shards using:
+```ruby
+Rails::Sharding::ConnectionHandler.connection_pool(shard_group, shard_name)
+Rails::Sharding::ConnectionHandler.retrieve_connection(shard_group, shard_name)
+Rails::Sharding::ConnectionHandler.with_connection(shard_group, shard_name) { |connection| ... }
+```
+And the connection pools will work as usual, opening connections when necessary and allocating them to threads that request them.
+
+Finally, the missing piece to make it all work is the module Rails::Sharding::ShardableModel, that will work as a ConnectionPool switcher, making the model access the primary ConnectionPool or some of the shards' ConnectionPools, depending on the scope.
+
+# Why all this is relevant?
+
+Usually it is not. You can manage very large Rails applications with or without shards and never have to know any of this. However, if you're connecting to a very large number of shards, or your databases are already near the limit of open connections, you will probably have to deal with that your self, and learn to manage connection pools and connections manually. 
