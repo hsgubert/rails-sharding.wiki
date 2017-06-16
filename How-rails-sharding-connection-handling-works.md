@@ -2,7 +2,7 @@ First of all, to understand what the `rails-sharding` gem does, it is necessary 
 
 ActiveRecord v5 defines the following class hierarchy:
 
-[ConnectionHandler](https://github.com/rails/rails/blob/v5.0.3/activerecord/lib/active_record/connection_adapters/abstract/connection_pool.rb#L835) -[has many]-> [ConnectionPool](https://github.com/rails/rails/blob/v5.0.3/activerecord/lib/active_record/connection_adapters/abstract/connection_pool.rb#L82) -[has many]-> [Connection](https://github.com/rails/rails/blob/v5.0.3/activerecord/lib/active_record/connection_adapters/abstract_adapter.rb#L63) 
+[ConnectionHandler](https://github.com/rails/rails/blob/v5.0.3/activerecord/lib/active_record/connection_adapters/abstract/connection_pool.rb#L835) **-[has many]->** [ConnectionPool](https://github.com/rails/rails/blob/v5.0.3/activerecord/lib/active_record/connection_adapters/abstract/connection_pool.rb#L82) **-[has many]->** [Connection](https://github.com/rails/rails/blob/v5.0.3/activerecord/lib/active_record/connection_adapters/abstract_adapter.rb#L63) 
  (Adapter-specific classes)
 
 Let's understand what each one of these classes do.
@@ -15,6 +15,34 @@ The ConnectionHandler can manage several ConnectionPool, usually one per databas
 
 To create a new ConnectionPool you need to call [ConnectionHandler#establish_connection](https://github.com/rails/rails/blob/v5.0.3/activerecord/lib/active_record/connection_adapters/abstract/connection_pool.rb#L848),
  which is a poorly named method for me,
- as it doesn't actually establish a connection to the database. It simply creates an empty ConnectionPool associated with a name (just a plain string, which is "primary" by default).
+ as it doesn't actually establish a connection to the database. It simply creates an empty ConnectionPool associated with a spec_name (just a plain string, which is "primary" by default).
+
+Once the pool is created, you can retrieve it by spec_name using [ConnectionHandler#retrieve_connection_pool](https://github.com/rails/rails/blob/v5.0.3/activerecord/lib/active_record/connection_adapters/abstract/connection_pool.rb#L916), or you can even retrieve a DB connection directly just passing the spec_name using [ConnectionHandler#retrieve_connection](https://github.com/rails/rails/blob/v5.0.3/activerecord/lib/active_record/connection_adapters/abstract/connection_pool.rb#L880)
+
+Of course, Rails users don't usually know about the ConnectionHandler, and they also don't know things such as the spec_name of the database they're using. If you needed to get a connection or connection_pool through the ConnectionHandler, you'd call:
+```ruby
+ActiveRecord::Base.connection_handler.retrieve_connection_pool("primary")
+ActiveRecord::Base.connection_handler.retrieve_connection("primary")
+```
+
+However, Rails sugar-coats this process by including the [ConnectionHandling](https://github.com/rails/rails/blob/704209b017277f3404dacded2b0bb5c6d81aeb6d/activerecord/lib/active_record/connection_handling.rb) module to ActiveRecord::Base, which makes accessing DB connections much simpler:
+```ruby
+ActiveRecord::Base.connection_pool
+ActiveRecord::Base.connection
+ActiveRecord::Base.with_connection { |connection| ... }
+```
+
+Also, when you have different models being saved in different databases, the [ConnectionHandling](https://github.com/rails/rails/blob/704209b017277f3404dacded2b0bb5c6d81aeb6d/activerecord/lib/active_record/connection_handling.rb) already does the trick for you of returning the connection or the connection pool to the right database, depending on which model you're calling the methods:
+```ruby
+class ModelA < ActiveRecord::Base
+  connection_specification_name :some_secondary_database
+end
+
+ModelA::Base.connection_pool
+ActiveRecord::Base.connection
+ActiveRecord::Base.with_connection { |connection| ... }
+```
+connection_specification_name
+
 
 
