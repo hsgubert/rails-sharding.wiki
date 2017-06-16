@@ -34,15 +34,10 @@ ActiveRecord::Base.with_connection { |connection| ... }
 
 Also, when you have different models being saved in different databases, the [ConnectionHandling](https://github.com/rails/rails/blob/704209b017277f3404dacded2b0bb5c6d81aeb6d/activerecord/lib/active_record/connection_handling.rb) already does the trick for you of returning the connection or the connection pool to the right database, depending on which model you're calling the methods:
 ```ruby
-class ModelA < ActiveRecord::Base
-  connection_specification_name :some_secondary_database
-end
-
-ModelA::Base.connection_pool
-ActiveRecord::Base.connection
-ActiveRecord::Base.with_connection { |connection| ... }
+ModelA::Base.connection_pool  #=> connection pool of the DB where ModelA is
+ModelB::Base.connection_pool  #=> connection pool of the DB where ModelB is
 ```
-connection_specification_name
+The case above is one of those cases where a single ConnectionHandler will have multiple ConnectionPool.
 
 
 
