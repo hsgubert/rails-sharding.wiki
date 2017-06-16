@@ -74,6 +74,10 @@ end
 # connection has been checked-in again when we get here
 ``` 
 
-Just remember that a checked-in connection is not a _closed_ connection, it just means the connection has returned to the pool of available connections to be checked-out by another thread. This is better than 
+Just remember that a checked-in connection is not a _closed_ connection, it just means the connection has returned to the pool of available connections to be checked-out by another thread. This leads to better memory utilization but does not free memory directly.
+
+Another interesting feature of the ConnectionPool is the [Reaper](https://github.com/rails/rails/blob/v5.0.3/activerecord/lib/active_record/connection_adapters/abstract/connection_pool.rb#L290). It runs periodically (with frequency configurable through the [reaping_frequency config](https://github.com/rails/rails/blob/v5.0.3/activerecord/lib/active_record/connection_adapters/abstract/connection_pool.rb#L67)) and it identifies connections checked-out by threads that are no longer alive, and checks them in again. The Reaper does not run by default, only if you specify the reaping_frequency option.
+
+As of now, the ConnectionPool doesn't have any methods to actually disconnect and clear stale connections sitting in the pool for too long. This is relevant as if you are accessing a large number of databases, this means at least one connection will be kept open for each database ever queried. This results in a larger memory footprint of your Rails process and of your database process.
 
 
