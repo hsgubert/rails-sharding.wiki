@@ -74,5 +74,6 @@ end
 # connection has been checked-in again when we get here
 ``` 
 
+Just remember that a checked-in connection is not a _closed_ connection, it just means the connection has returned to the pool of available connections to be checked-out by another thread. This is better than 
 
 
