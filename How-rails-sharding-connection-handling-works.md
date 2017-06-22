@@ -83,6 +83,8 @@ As of now, the ConnectionPool doesn't have any methods to actually disconnect an
 
 You can manually and individually remove connections from the ConnectionPool using `ConnectionPool#remove`, but it does not close the connection nor checks whether the connection is being used or not, it simply removes the connection from the pool management.
 
+There is a conection option called `wait_timeout`, which can be set in your `database.yml`, that represents the number of seconds it takes for the database to close an idle conection automatically. Rails currently sets this configuration to a very large number by default ([see code](https://www.google.com/url?q=https%3A%2F%2Fgithub.com%2Frails%2Frails%2Fblob%2Fd37af71886ded18885c4f71874d887fc5b638f2e%2Factiverecord%2Flib%2Factive_record%2Fconnection_adapters%2Fabstract_mysql_adapter.rb%23L754&sa=D&sntz=1&usg=AFQjCNGv3iQXQvaMVP-OTTJmiQJqTyhKyQ)) so it doesn't have to worry with timeouted connections on the connection pools. If you're getting close to the max number of connection you database supports, it is worth looking into this option.
+
 ### [Connection](https://github.com/rails/rails/blob/v5.0.3/activerecord/lib/active_record/connection_adapters/abstract_adapter.rb)
 
 The connection class is defined for each of the DB adapters (MySQL, Postgres, etc) and it holds a `raw_connection`, which is a DB client defined by some external gem (`mysql2` for MySQL, `pg` for Postgres). You can run queries using the `Connection#execute` and you can do some simple connection management with `Connection#disconnect!`, `Connection#active?` and `Connection#reconnect`.
@@ -113,4 +115,6 @@ Finally, the missing piece to make it all work is the module Rails::Sharding::Sh
 
 # Why all this is relevant?
 
-Usually it is not. You can manage very large Rails applications with or without shards and never have to know any of this. However, if you're connecting to a very large number of shards, or your databases are already near the limit of open connections, you will probably have to deal with that your self, and learn to manage connection pools and connections manually. 
+Usually it is not. You can manage very large Rails applications with or without shards and never have to know any of this. However, if you're connecting to a very large number of shards, or your databases are already near the limit of open connections, you will probably have to deal with that yourself, and learn to manage connection pools and connections manually. 
+
+
