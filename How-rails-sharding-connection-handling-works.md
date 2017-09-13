@@ -17,7 +17,7 @@ Besides holding several ConnectionPools, the ConnectionHandler also implements t
 
 To create a new ConnectionPool inside the ConnectionHandler you need to call [ConnectionHandler#establish_connection](https://github.com/rails/rails/blob/v5.0.3/activerecord/lib/active_record/connection_adapters/abstract/connection_pool.rb#L848),
  which is a poor name for this method IMHO,
- as the method doesn't actually establish a connection to the database, it simply creates an empty ConnectionPool associated with a spec_name (just a plain string, which is "primary" by default).
+ as the method doesn't actually establish a connection to the database, it simply creates an empty ConnectionPool associated with a spec_name (in Rails 5.0 spec_name was a fixed string "primary", but now in Rails 5.1 it has changed to be the spec key on the database.yml, e.g "development", "production", "staging").
 
 Once the pool is created, you can retrieve it by spec_name using [ConnectionHandler#retrieve_connection_pool](https://github.com/rails/rails/blob/v5.0.3/activerecord/lib/active_record/connection_adapters/abstract/connection_pool.rb#L916), or retrieve the DB connection directly using [ConnectionHandler#retrieve_connection](https://github.com/rails/rails/blob/v5.0.3/activerecord/lib/active_record/connection_adapters/abstract/connection_pool.rb#L880)
 
